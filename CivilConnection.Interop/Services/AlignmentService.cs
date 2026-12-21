@@ -1,4 +1,5 @@
 ﻿using CivilConnection.Contracts.Enums;
+using CivilConnection.Contracts.Helpers;
 using CivilConnection.Contracts.Models.Civil;
 using CivilConnection.Contracts.Models.Geometry;
 using CivilConnection.Interop.Context;
@@ -48,6 +49,23 @@ namespace CivilConnection.Interop.Services
             }
 
             return output;
+        }
+
+        public IList<AlignmentWrapper> GetAlignments(DocumentWrapper document, string name = null)
+        {
+            Validator.ValidateDocument(document);
+
+            var alignments = GetAlignments(document);
+
+            if (string.IsNullOrWhiteSpace(name))
+                return alignments;
+
+            return alignments
+                .Where(x => string.Equals(
+                    x.Name,
+                    name,
+                    StringComparison.OrdinalIgnoreCase))
+                .ToList();
         }
 
         public AlignmentWrapper? GetAlignmentByName(DocumentWrapper documentWrapper, string name)
@@ -271,6 +289,42 @@ namespace CivilConnection.Interop.Services
             }
 
             return result;
+        }
+
+        public PlaneData GetCoordinateSystemByStation(AlignmentWrapper alignment, double station, double offset = 0, double elevation = 0)
+        {
+            var pointData = PointByStationOffset(alignment, station, offset);
+            pointData.Z = elevation;
+
+            var pointDataX = PointByStationOffset(alignment, station, offset + 1);
+            pointDataX.Z = elevation;
+
+            var x = new VectorData
+            {
+                X = pointData.X - pointDataX.X,
+                Y = pointData.Y - pointDataX.Y,
+                Z = pointData.Z - pointDataX.Z
+            };
+
+            x = VectorMath.Normalize(x);
+
+            var z = new VectorData
+            {
+                X = 0,
+                Y = 0,
+                Z = 1
+            };
+
+            var y = VectorMath.Cross(z, x);
+            
+            y = VectorMath.Normalize(y);
+
+            return new PlaneData
+            {
+                Origin = pointData,
+                XAxis = x,
+                YAxis = y
+            };
         }
 
         #endregion

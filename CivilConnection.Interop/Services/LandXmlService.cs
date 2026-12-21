@@ -278,6 +278,75 @@ namespace CivilConnection.Interop.Services
             return result;
         }
 
+        public List<TriangleData> ReadSurfaceXmlTriangles(string xmlPath, string surfaceName)
+        {
+            var triangles = new List<TriangleData>();
+
+            var xmlDoc = LoadXml(xmlPath);
+
+            var surfaceElement = GetSurfaceElement(xmlDoc, surfaceName);
+
+            if (surfaceElement == null)
+                throw new Exception($"Surface '{surfaceName}' not found in Surface XML.");
+
+            var vertices = ReadSurfaceXmlVertices(surfaceElement);
+            var triangleIndices = ReadSurfaceXmlTriangleIndices(surfaceElement);
+
+            foreach (var indices in triangleIndices)
+            {
+                if (indices.Length < 3)
+                    continue;
+
+                if (!vertices.TryGetValue(indices[0], out var p1))
+                    throw new Exception($"Vertex '{indices[0]}' referenced by triangle was not found.");
+
+                if (!vertices.TryGetValue(indices[1], out var p2))
+                    throw new Exception($"Vertex '{indices[1]}' referenced by triangle was not found.");
+
+                if (!vertices.TryGetValue(indices[2], out var p3))
+                    throw new Exception($"Vertex '{indices[2]}' referenced by triangle was not found.");
+
+                triangles.Add(new TriangleData
+                {
+                    A = p1,
+                    B = p2,
+                    C = p3
+                });
+            }
+
+            return triangles;
+        }
+
+        public SurfaceMeshData ReadSurfaceXmlMesh(string xmlPath, string surfaceName)
+        {
+            var xmlDoc = LoadXml(xmlPath);
+
+            var surfaceElement = GetSurfaceElement(xmlDoc, surfaceName);
+
+            if (surfaceElement == null)
+                throw new Exception($"Surface '{surfaceName}' not found in Surface XML.");
+
+            var vertices = ReadSurfaceXmlVertices(surfaceElement);
+            var triangleIndices = ReadSurfaceXmlTriangleIndices(surfaceElement);
+
+            var mesh = new SurfaceMeshData();
+
+            foreach (var vertex in vertices)
+            {
+                mesh.Points[vertex.Key] = vertex.Value;
+            }
+
+            foreach (var indices in triangleIndices)
+            {
+                if (indices.Length >= 3)
+                {
+                    mesh.Faces.Add(indices);
+                }
+            }
+
+            return mesh;
+        }
+
         #endregion
 
         #region PRIVATE METHODS
@@ -502,6 +571,87 @@ namespace CivilConnection.Interop.Services
             }
 
             return points;
+        }
+
+        private Dictionary<int, PointData> ReadSurfaceXmlVertices(XmlElement surfaceElement)
+        {
+            var vertices = new Dictionary<int, PointData>();
+
+            foreach (XmlElement vertexElement in surfaceElement.GetElementsByTagName("Vertex"))
+            {
+                try
+                {
+                    string idValue = vertexElement.GetAttribute("id");
+
+                    if (!int.TryParse(
+                        idValue,
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out int id))
+                    {
+                        continue;
+                    }
+
+                    vertices[id] = new PointData
+                    {
+                        X = Convert.ToDouble(vertexElement.GetAttribute("X"), CultureInfo.InvariantCulture),
+                        Y = Convert.ToDouble(vertexElement.GetAttribute("Y"), CultureInfo.InvariantCulture),
+                        Z = Convert.ToDouble(vertexElement.GetAttribute("Z"), CultureInfo.InvariantCulture)
+                    };
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception($"Error reading surface XML vertex: {ex.Message}", ex);
+                }
+            }
+
+            return vertices;
+        }
+
+        private List<int[]> ReadSurfaceXmlTriangleIndices(XmlElement surfaceElement)
+        {
+            var triangles = new List<int[]>();
+
+            foreach (XmlElement triangleElement in surfaceElement.GetElementsByTagName("Triangle"))
+            {
+                try
+                {
+                    if (!int.TryParse(
+                        triangleElement.GetAttribute("V0"),
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out int v0))
+                    {
+                        continue;
+                    }
+
+                    if (!int.TryParse(
+                        triangleElement.GetAttribute("V1"),
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out int v1))
+                    {
+                        continue;
+                    }
+
+                    if (!int.TryParse(
+                        triangleElement.GetAttribute("V2"),
+                        NumberStyles.Integer,
+                        CultureInfo.InvariantCulture,
+                        out int v2))
+                    {
+                        continue;
+                    }
+
+                    triangles.Add(new[] { v0, v1, v2 });
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception($"Error reading surface XML triangle: {ex.Message}", ex);
+                }
+            }
+
+            return triangles;
         }
 
         #endregion

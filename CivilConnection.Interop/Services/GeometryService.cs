@@ -161,7 +161,7 @@ namespace CivilConnection.Interop.Services
             return pline.Handle;
         }
 
-        public string AddLWPolylineByPoints(DocumentWrapper doc, IList<PointData> points, string layer)
+        public string AddLWPolylineByPoints(DocumentWrapper doc, IList<PointData> points, string layer, bool isClosed = false)
         {
             AddLayer(doc, layer);
 
@@ -176,6 +176,7 @@ namespace CivilConnection.Interop.Services
             }
 
             var pl = modelSpace.AddLightWeightPolyline(vlist);
+            pl.Closed = isClosed;
             pl.Layer = layer;
 
             return pl.Handle;

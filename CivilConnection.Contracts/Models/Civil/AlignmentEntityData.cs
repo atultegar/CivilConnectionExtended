@@ -1,8 +1,6 @@
 ﻿using CivilConnection.Contracts.Enums;
 using CivilConnection.Contracts.Models.Geometry;
-using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace CivilConnection.Contracts.Models.Civil
 {

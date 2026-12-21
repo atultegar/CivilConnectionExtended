@@ -13,9 +13,9 @@ namespace CivilConnection.Converters
                 .Select(GeometryConverter.ToProtoPoint)
                 .ToList();
 
-            Surface surface = Surface.ByPatch(Polygon.ByPoints(points));
+            PolyCurve polyCurve = PolyCurve.ByPoints(points, true);
 
-            return new AppliedSubassemblyShape(data.Name, surface, data.Codes, data.Station);
+            return new AppliedSubassemblyShape(data.Name, polyCurve, data.Codes, data.Station);
         }
 
         internal static AppliedSubassemblyLink ToDynamo(AppliedSubassemblyLinkData data)

@@ -29,6 +29,21 @@ namespace CivilConnection.Interop.Services
             return document.Corridors.ToList();
         }
 
+        public IList<CorridorWrapper> GetCorridors(DocumentWrapper document, string name = null)
+        {
+            var corridors = GetCorridors(document);
+
+            if (string.IsNullOrWhiteSpace(name))
+                return corridors;
+
+            return corridors
+                .Where(x => string.Equals(
+                    x.Name,
+                    name,
+                    StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
         public CorridorWrapper GetCorridorByName(DocumentWrapper document, string name)
         {
             return GetCorridors(document).Where(x => x.Name == name).First();
