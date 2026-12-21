@@ -26,15 +26,15 @@ namespace CivilConnection.Test
 
                 var document = new DocumentWrapper(context.Host.Application.ActiveDocument);
 
-                //AlignmentTests.Run(document);
+                AlignmentTests.Run(document);
 
                 //GeometryTests.Run(document);
 
                 //Console.WriteLine(document.Version);
 
-                CorridorTests.Run(document);
+                //CorridorTests.Run(document);
 
-                SurfaceTests.Run(document);
+                //SurfaceTests.Run(document);
 
                 TestConsole.Success("All tests completed");
             }

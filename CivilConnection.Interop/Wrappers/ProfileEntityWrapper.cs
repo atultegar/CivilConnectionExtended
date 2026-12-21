@@ -1,9 +1,4 @@
 ﻿using CivilConnection.Interop.Wrappers.Base;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace CivilConnection.Interop.Wrappers
 {
@@ -13,15 +8,15 @@ namespace CivilConnection.Interop.Wrappers
         {
         }
 
-        public int Type => (int)ComObject.Type;
+        public int Type => GetComProperty<int>("Type");
 
-        public double StartStation => (double)ComObject.StartStation;
+        public double StartStation => GetComProperty<double>("StartStation");
 
-        public double EndStation => (double)ComObject.EndStation;
+        public double EndStation => GetComProperty<double>("EndStation");
 
-        public double StartElevation => (double)ComObject.StartElevation;
+        public double StartElevation => GetComProperty<double>("StartElevation");
 
-        public double EndElevation => (double)ComObject.EndElevation;
+        public double EndElevation => GetComProperty<double>("EndElevation");
 
         public double HighLowPointStation
         {
@@ -29,7 +24,7 @@ namespace CivilConnection.Interop.Wrappers
             {
                 try
                 {
-                    return (double)ComObject.HighLowPointStation;
+                    return GetComProperty<double>("HighLowPointStation");
                 }
                 catch
                 {
@@ -44,7 +39,7 @@ namespace CivilConnection.Interop.Wrappers
             {
                 try
                 {
-                    return (double)ComObject.HighLowPointElevation;
+                    return GetComProperty<double>("HighLowPointElevation");
                 }
                 catch
                 {
@@ -59,7 +54,7 @@ namespace CivilConnection.Interop.Wrappers
             {
                 try
                 {
-                    var x = ComObject.HighLowPointStation;
+                    GetComProperty<object>("HighLowPointStation");
                     return true;
                 }
                 catch

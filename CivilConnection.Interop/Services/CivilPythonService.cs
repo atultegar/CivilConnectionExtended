@@ -1,5 +1,6 @@
 ﻿using CivilConnection.Contracts.Validation;
 using CivilConnection.Interop.Wrappers;
+using System;
 using System.IO;
 
 namespace CivilConnection.Interop.Services
@@ -27,6 +28,17 @@ namespace CivilConnection.Interop.Services
             document.SendCommand($"-CreateTinSurface \"{name}\"\n");
 
             return name;
+        }
+
+        public string ExportCroppedSurface(DocumentWrapper document, string surfaceHandle, string boundaryHandle)
+        {
+            //CivilPythonValidator.EnsureInstalled(document.Version); // later
+
+            document.SendCommand($"-ExportCroppedSurface \"{surfaceHandle}\"\n\" {boundaryHandle}\"\n");
+
+            string path = Path.Combine(Environment.GetEnvironmentVariable("TMP", EnvironmentVariableTarget.User), "CroppedSurface.xml");
+
+            return path;
         }
 
         public string CreatePropertySetDefinition(DocumentWrapper document, string path)

@@ -1,12 +1,8 @@
 ﻿using CivilConnection.Contracts.Models.Civil;
 using CivilConnection.Contracts.Models.Geometry;
 using CivilConnection.Interop.Wrappers.Base;
-using Microsoft.SqlServer.Server;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace CivilConnection.Interop.Wrappers
 {

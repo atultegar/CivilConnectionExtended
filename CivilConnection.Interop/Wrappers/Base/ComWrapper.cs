@@ -1,8 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Reflection;
 
 namespace CivilConnection.Interop.Wrappers.Base
 {
@@ -44,6 +41,39 @@ namespace CivilConnection.Interop.Wrappers.Base
                 {
                     return null;
                 }
+            }
+        }
+
+        protected T GetComProperty<T>(string propertyName)
+        {
+            if (string.IsNullOrWhiteSpace(propertyName))
+                throw new ArgumentException("Property name cannot be empty.", nameof(propertyName));
+
+            try
+            {
+                var value = ComObject.GetType().InvokeMember(
+                    propertyName,
+                    BindingFlags.GetProperty,
+                    binder: null,
+                    target: ComObject,
+                    args: null);
+
+                if (value == null)
+                    return default;
+
+                return (T)Convert.ChangeType(value, typeof(T));
+            }
+            catch (TargetInvocationException ex)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to read COM property '{propertyName}'.",
+                    ex.InnerException ?? ex);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to read COM property '{propertyName}'.",
+                    ex.InnerException ?? ex);
             }
         }
 

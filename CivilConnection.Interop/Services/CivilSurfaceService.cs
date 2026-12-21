@@ -1,9 +1,9 @@
-﻿using CivilConnection.Contracts.Models.Civil;
-using CivilConnection.Contracts.Models.Geometry;
+﻿using CivilConnection.Contracts.Models.Geometry;
 using CivilConnection.Interop.Wrappers;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace CivilConnection.Interop.Services
 {
@@ -11,10 +11,15 @@ namespace CivilConnection.Interop.Services
     {
         private readonly DocumentService _documentService;
         private readonly CivilPythonService _civilPythonService;
+        private readonly GeometryService _geometryService;
+        private readonly LandXmlService _landXmlService;
+
         public CivilSurfaceService()
         {
             _documentService = new DocumentService();
             _civilPythonService = new CivilPythonService();
+            _geometryService = new GeometryService();
+            _landXmlService = new LandXmlService();
         }
         public IList<CivilSurfaceWrapper> GetSurfaces(DocumentWrapper document)
         {
@@ -26,6 +31,21 @@ namespace CivilConnection.Interop.Services
             }
 
             return output;
+        }
+
+        public IList<CivilSurfaceWrapper> GetSurfaces(DocumentWrapper document, string name = null)
+        {
+            var surfaces = GetSurfaces(document);
+
+            if (string.IsNullOrWhiteSpace(name))
+                return surfaces;
+
+            return surfaces
+                .Where(x => string.Equals(
+                    x.Name,
+                    name,
+                    StringComparison.OrdinalIgnoreCase))
+                .ToList();
         }
 
         public IEnumerable<PointData> GetPoints(CivilSurfaceWrapper civilSurface)
@@ -102,7 +122,7 @@ namespace CivilConnection.Interop.Services
             catch (Exception ex)
             {
                 throw new Exception($"ERROR: {ex.Message}");
-            }            
+            }
         }
 
         public TinSurfaceWrapper CreateTinSurfaceFromPoints(DocumentWrapper document, IList<PointData> points, string name, string layer)
@@ -126,6 +146,53 @@ namespace CivilConnection.Interop.Services
             surface.Rebuild();
 
             return surface;
+        }
+
+        public string GetCroppedSurface(CivilSurfaceWrapper surface, string boundaryHandle)
+        {
+            if (surface == null)
+                throw new ArgumentNullException(nameof(surface));
+
+            if (string.IsNullOrWhiteSpace(boundaryHandle))
+                throw new ArgumentException("Boundary handle is required.", nameof(boundaryHandle));
+
+            var surfaceHandle = surface.Handle.ToString();
+
+            var document = surface.Document;
+
+            var xmlPath = _civilPythonService.ExportCroppedSurface(document, surfaceHandle, boundaryHandle);
+
+            if (string.IsNullOrWhiteSpace(xmlPath))
+                throw new Exception("CivilPython did not return a cropped surface XML path.");
+
+            return xmlPath;
+        }
+
+        public SurfaceMeshData GetCroppedMeshData(CivilSurfaceWrapper surface, IList<PointData> points)
+        {
+            string croppedSurfaceName = "CivilConnection_CroppedSurface";
+            if (surface == null)
+                throw new ArgumentNullException(nameof(surface));
+
+            if (points == null || points.Count == 0)
+                throw new ArgumentNullException(nameof(points));
+
+            var surfaceHandle = surface.Handle.ToString();
+
+            var document = surface.Document;
+
+            var boundaryHandle = _geometryService.AddLWPolylineByPoints(document, points, "0", true);
+
+            if (string.IsNullOrWhiteSpace(boundaryHandle))
+                throw new Exception("No boundary was created in Civil 3D");
+                        
+            var xmlPath = _civilPythonService.ExportCroppedSurface(document, surfaceHandle, boundaryHandle);
+
+            if (string.IsNullOrWhiteSpace(xmlPath))
+                throw new Exception("CivilPython did not return a cropped surface XML path.");
+
+            return _landXmlService.ReadSurfaceXmlMesh(xmlPath, croppedSurfaceName);
+
         }
     }
 }
